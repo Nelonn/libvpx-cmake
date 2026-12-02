@@ -208,23 +208,30 @@ if(CONFIG_SIMD AND (VPX_ARCH_ARM OR VPX_ARCH_AARCH64))
       }
     " VPX_NEON_FLAGS)
 
-    vpx_check_simd(SVE "
-      #include <arm_sve.h>
-      #include <arm_neon_sve_bridge.h>
-      int main() {
-        svint32_t a;
-        return 0;
-      }
-    " VPX_SVE_FLAGS)
+    if(MSVC)
+      # MSVC 14.52 ships arm_sve.h, so the checks below would pass, but cl.exe
+      # hits an internal compiler error on the SVE2 sources.
+      set(HAVE_SVE OFF CACHE INTERNAL "" FORCE)
+      set(HAVE_SVE2 OFF CACHE INTERNAL "" FORCE)
+    else()
+      vpx_check_simd(SVE "
+        #include <arm_sve.h>
+        #include <arm_neon_sve_bridge.h>
+        int main() {
+          svint32_t a;
+          return 0;
+        }
+      " VPX_SVE_FLAGS)
 
-    vpx_check_simd(SVE2 "
-      #include <arm_sve.h>
-      #include <arm_neon_sve_bridge.h>
-      int main() {
-        svint32_t a;
-        return 0;
-      }
-    " VPX_SVE2_FLAGS)
+      vpx_check_simd(SVE2 "
+        #include <arm_sve.h>
+        #include <arm_neon_sve_bridge.h>
+        int main() {
+          svint32_t a;
+          return 0;
+        }
+      " VPX_SVE2_FLAGS)
+    endif()
   else()
     # Check for NEON on ARM32
     vpx_check_simd(NEON "
